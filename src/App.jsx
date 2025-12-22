@@ -4,16 +4,17 @@ import {
   Info, Lock, Layout, Target, Trophy
 } from 'lucide-react';
 import { generateQuizRaceMap, downloadMapJson, generateCsvTemplate, parseCsv, MAX_QUIZ_COUNT } from './services/mapGenerator';
+import { generateTreasureHuntMap } from './services/treasureHuntGenerator';
 
 const THEMES = [
-  { id: 'quiz-race', name: '🏃 문제 달리기', description: '퀴즈를 풀며 관문 통과', available: true },
-  { id: 'treasure-hunt', name: '🗺️ 보물찾기', description: '힌트를 따라 보물 발견', available: false },
-  { id: 'escape-room', name: '🚪 방탈출', description: '문제를 풀어 탈출!', available: false },
+  { id: 'quiz-race', name: '🏃 문제 달리기', description: '퀴즈를 풀며 관문 통과', available: true, maxQuiz: 6 },
+  { id: 'treasure-hunt', name: '🗺️ 보물찾기', description: '방사형 맵에서 보물 발견', available: true, maxQuiz: 4 },
+  { id: 'escape-room', name: '🚪 방탈출', description: '문제를 풀어 탈출!', available: false, maxQuiz: 6 },
 ];
 
 const App = () => {
   const [selectedTheme, setSelectedTheme] = useState('quiz-race');
-  const [mapName, setMapName] = useState('용석월드 퀴즈 레이스');
+  const [mapName, setMapName] = useState('휘파람 프로도 월드');
   const [quizzes, setQuizzes] = useState([
     { question: '대한민국의 수도는?', answer: '서울' },
     { question: '사과를 영어로 하면?', answer: 'apple' },
@@ -34,9 +35,12 @@ const App = () => {
     }
   }, [quizzes.length]);
 
+  // 현재 테마의 최대 문제 수
+  const currentMaxQuiz = THEMES.find(t => t.id === selectedTheme)?.maxQuiz || 6;
+
   // 문제 추가/삭제/수정
   const addQuiz = () => {
-    if (quizzes.length >= MAX_QUIZ_COUNT) return;
+    if (quizzes.length >= currentMaxQuiz) return;
     setQuizzes([...quizzes, { question: '', answer: '' }]);
   };
 
@@ -72,14 +76,27 @@ const App = () => {
 
   // 맵 생성
   const handleGenerateMap = () => {
-    const validQuizzes = quizzes.filter(q => q.question.trim() && q.answer.trim());
+    const currentTheme = THEMES.find(t => t.id === selectedTheme);
+    const maxQuiz = currentTheme?.maxQuiz || 6;
+    const validQuizzes = quizzes.filter(q => q.question.trim() && q.answer.trim()).slice(0, maxQuiz);
+
     if (validQuizzes.length === 0) {
       setError('최소 1개의 퀴즈가 필요합니다.');
       return;
     }
 
-    const mapData = generateQuizRaceMap(validQuizzes, mapName);
-    downloadMapJson(mapData, `${mapName}_${validQuizzes.length}문항.json`);
+    let mapData;
+    let filename;
+
+    if (selectedTheme === 'treasure-hunt') {
+      mapData = generateTreasureHuntMap(validQuizzes, mapName);
+      filename = `${mapName}_보물찾기_${validQuizzes.length}문항.json`;
+    } else {
+      mapData = generateQuizRaceMap(validQuizzes, mapName);
+      filename = `${mapName}_${validQuizzes.length}문항.json`;
+    }
+
+    downloadMapJson(mapData, filename);
   };
 
   const colPerSpace = Math.floor(50 / (quizzes.length + 1));
@@ -142,10 +159,10 @@ const App = () => {
                 key={theme.id}
                 onClick={() => theme.available && setSelectedTheme(theme.id)}
                 className={`flex-shrink-0 px-5 py-3 rounded-xl border transition-all ${selectedTheme === theme.id
-                    ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-500/30'
-                    : theme.available
-                      ? 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
-                      : 'bg-white/5 border-white/5 text-slate-600 cursor-not-allowed'
+                  ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-500/30'
+                  : theme.available
+                    ? 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
+                    : 'bg-white/5 border-white/5 text-slate-600 cursor-not-allowed'
                   }`}
               >
                 <span className="font-bold text-sm">{theme.name}</span>
@@ -220,13 +237,13 @@ const App = () => {
 
               <button
                 onClick={addQuiz}
-                disabled={quizzes.length >= MAX_QUIZ_COUNT}
-                className={`mt-6 w-full py-4 border-2 border-dashed rounded-xl transition-all flex items-center justify-center gap-2 font-bold ${quizzes.length >= MAX_QUIZ_COUNT
-                    ? 'border-white/5 text-slate-600 cursor-not-allowed'
-                    : 'border-white/10 text-slate-500 hover:text-indigo-400 hover:border-indigo-500/30'
+                disabled={quizzes.length >= currentMaxQuiz}
+                className={`mt-6 w-full py-4 border-2 border-dashed rounded-xl transition-all flex items-center justify-center gap-2 font-bold ${quizzes.length >= currentMaxQuiz
+                  ? 'border-white/5 text-slate-600 cursor-not-allowed'
+                  : 'border-white/10 text-slate-500 hover:text-indigo-400 hover:border-indigo-500/30'
                   }`}
               >
-                <Plus size={20} /> 문제 추가하기 ({quizzes.length}/{MAX_QUIZ_COUNT})
+                <Plus size={20} /> 문제 추가하기 ({quizzes.length}/{currentMaxQuiz})
               </button>
             </div>
 
@@ -235,7 +252,7 @@ const App = () => {
               onClick={handleGenerateMap}
               className="w-full bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-700 hover:via-purple-700 hover:to-pink-700 text-white text-xl font-black py-6 rounded-2xl shadow-2xl shadow-indigo-500/20 transition-all flex items-center justify-center gap-4 active:scale-[0.98]"
             >
-              <Download size={28} /> {quizzes.length}문항 레이스 월드 생성
+              <Download size={28} /> {quizzes.length}문항 {selectedTheme === 'treasure-hunt' ? '보물찾기' : '레이스'} 월드 생성
             </button>
           </div>
 
@@ -252,10 +269,10 @@ const App = () => {
                   {Array.from({ length: quizzes.length + 1 }, (_, i) => (
                     <React.Fragment key={i}>
                       <div className={`flex-shrink-0 w-10 h-12 rounded-lg flex flex-col items-center justify-center text-[10px] font-bold ${i === 0
-                          ? 'bg-slate-600 text-white'
-                          : i === quizzes.length
-                            ? 'bg-gradient-to-br from-yellow-500 to-orange-500 text-white'
-                            : 'bg-gradient-to-br from-indigo-500 to-purple-500 text-white'
+                        ? 'bg-slate-600 text-white'
+                        : i === quizzes.length
+                          ? 'bg-gradient-to-br from-yellow-500 to-orange-500 text-white'
+                          : 'bg-gradient-to-br from-indigo-500 to-purple-500 text-white'
                         }`}>
                         {i === 0 ? (
                           <Target size={14} />
