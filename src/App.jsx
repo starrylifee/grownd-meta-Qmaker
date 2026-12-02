@@ -333,6 +333,11 @@ const App = () => {
         {/* 푸터 */}
         <footer className="mt-12 text-center text-slate-600 text-sm">
           <p>Made for <span className="text-indigo-400 font-bold">그라운드 카드</span> 🎮</p>
+        <div role="navigation" aria-label="앱 운영 및 정책" data-apptteul-footer="" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: '0 0.8em', margin: '0.6rem 0 0', color: '#cbd5e1', fontSize: '0.82rem', lineHeight: '1.45' }}>
+            <span><a href="https://apptteul.vercel.app/" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', textUnderlineOffset: '0.16em', color: 'inherit', display: 'inline-block', padding: '0.3em 0' }}>앱뜰</a>의 교육용 앱</span>
+            <a href="https://apptteul.vercel.app/policies/quiz-map/privacy" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', textUnderlineOffset: '0.16em', color: 'inherit', display: 'inline-block', padding: '0.3em 0' }}>개인정보 처리방침</a>
+            <a href="https://apptteul.vercel.app/policies/quiz-map/terms" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', textUnderlineOffset: '0.16em', color: 'inherit', display: 'inline-block', padding: '0.3em 0' }}>이용약관</a>
+        </div>
         </footer>
       </div>
     </div>
